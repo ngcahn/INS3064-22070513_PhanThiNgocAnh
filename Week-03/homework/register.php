@@ -6,12 +6,11 @@
  * Course: INS306402
  */
 
+session_start();
+
 $fullName = "";
 $email = "";
-$password = "";
-$confirmPassword = "";
 $errors = [];
-$success = false;
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $fullName = trim($_POST["fullName"] ?? "");
@@ -36,9 +35,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     if (empty($errors)) {
-        $success = true;
-        $password = "";
-        $confirmPassword = "";
+        $_SESSION["user"] = [
+            "name" => $fullName,
+            "email" => $email
+        ];
+
+        header("Location: survey.php");
+        exit;
     }
 }
 ?>
@@ -47,7 +50,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Registration</title>
     <style>
         body {
@@ -90,12 +92,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             cursor: pointer;
         }
 
-        .success {
-            background: #d1fae5;
-            color: #065f46;
-            padding: 12px;
-        }
-
         .error {
             background: #fee2e2;
             color: #991b1b;
@@ -108,16 +104,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <div class="container">
     <h1>Student Registration</h1>
 
-    <?php if ($success): ?>
-        <div class="success">
-            <h3>Registration successful!</h3>
-            <p>Welcome, <?php echo htmlspecialchars($fullName); ?>.</p>
-            <p>Email: <?php echo htmlspecialchars($email); ?></p>
-        </div>
-    <?php endif; ?>
-
     <?php if (!empty($errors)): ?>
         <div class="error">
+            <strong>Please correct these errors:</strong>
             <ul>
                 <?php foreach ($errors as $error): ?>
                     <li><?php echo htmlspecialchars($error); ?></li>
@@ -132,7 +121,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                value="<?php echo htmlspecialchars($fullName); ?>" required>
 
         <label>Email</label>
-        <input type="email" name="email"
+        <input type="text" name="email"
                value="<?php echo htmlspecialchars($email); ?>" required>
 
         <label>Password</label>
