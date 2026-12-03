@@ -8,43 +8,13 @@
 
 session_start();
 
-if (!isset($_SESSION["survey_responses"])) {
-    $_SESSION["survey_responses"] = [];
-}
-
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $name = trim($_POST["name"] ?? "");
-    $rating = $_POST["rating"] ?? "";
-    $feedback = trim($_POST["feedback"] ?? "");
-
-    if ($name != "" && in_array($rating, ["Excellent", "Good", "Average", "Poor"])) {
-        $_SESSION["survey_responses"][] = [
-            "name" => $name,
-            "rating" => $rating,
-            "feedback" => $feedback
-        ];
-    }
-}
-
-$responses = $_SESSION["survey_responses"];
-$totalResponses = count($responses);
-
-$ratingCounts = [
-    "Excellent" => 0,
-    "Good" => 0,
-    "Average" => 0,
-    "Poor" => 0
-];
-
-foreach ($responses as $response) {
-    $ratingCounts[$response["rating"]]++;
-}
-
-if (isset($_GET["reset"])) {
-    $_SESSION["survey_responses"] = [];
-    header("Location: summary.php");
+if (!isset($_SESSION["user"]) || !isset($_SESSION["survey"])) {
+    header("Location: register.php");
     exit;
 }
+
+$user = $_SESSION["user"];
+$survey = $_SESSION["survey"];
 ?>
 
 <!DOCTYPE html>
@@ -61,108 +31,83 @@ if (isset($_GET["reset"])) {
         }
 
         .container {
-            max-width: 750px;
+            max-width: 550px;
             margin: auto;
             background: white;
             padding: 25px;
             border-radius: 8px;
         }
 
-        h1, h2 {
+        h1 {
+            text-align: center;
+            color: #2563eb;
+        }
+
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 15px;
+            border-radius: 5px;
             text-align: center;
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
+        .details {
             margin-top: 20px;
+            line-height: 1.8;
         }
 
-        th, td {
-            border: 1px solid #999;
-            padding: 12px;
-            text-align: left;
-        }
-
-        th {
-            background: #333;
-            color: white;
-        }
-
-        tr:nth-child(even) {
-            background: #eee;
-        }
-
-        .total {
-            background: #dbeafe;
-            padding: 15px;
-            font-weight: bold;
+        .details p {
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 8px;
         }
 
         a {
-            display: inline-block;
+            display: block;
+            text-align: center;
             margin-top: 20px;
-            padding: 10px 15px;
-            background: #dc2626;
+            padding: 12px;
+            background: #2563eb;
             color: white;
             text-decoration: none;
-            border-radius: 4px;
+            border-radius: 5px;
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Survey Summary</h1>
-
-    <div class="total">
-        Total responses: <?php echo $totalResponses; ?>
+    <div class="success">
+        <h1>Thank You!</h1>
+        <p>Your registration and survey have been submitted successfully.</p>
     </div>
 
-    <h2>Rating Statistics</h2>
+    <div class="details">
+        <h2>Registration Information</h2>
 
-    <table>
-        <tr>
-            <th>Rating</th>
-            <th>Number of Responses</th>
-        </tr>
+        <p><strong>Name:</strong>
+            <?php echo htmlspecialchars($user["name"]); ?>
+        </p>
 
-        <?php foreach ($ratingCounts as $rating => $count): ?>
-            <tr>
-                <td><?php echo htmlspecialchars($rating); ?></td>
-                <td><?php echo $count; ?></td>
-            </tr>
-        <?php endforeach; ?>
-    </table>
+        <p><strong>Email:</strong>
+            <?php echo htmlspecialchars($user["email"]); ?>
+        </p>
 
-    <h2>All Survey Responses</h2>
+        <h2>Survey Results</h2>
 
-    <table>
-        <tr>
-            <th>Name</th>
-            <th>Rating</th>
-            <th>Feedback</th>
-        </tr>
+        <p><strong>Interests:</strong>
+            <?php echo htmlspecialchars(implode(", ", $survey["interests"])); ?>
+        </p>
 
-        <?php if (empty($responses)): ?>
-            <tr>
-                <td colspan="3">No survey responses yet.</td>
-            </tr>
-        <?php else: ?>
-            <?php foreach ($responses as $response): ?>
-                <tr>
-                    <td><?php echo htmlspecialchars($response["name"]); ?></td>
-                    <td><?php echo htmlspecialchars($response["rating"]); ?></td>
-                    <td><?php echo htmlspecialchars($response["feedback"]); ?></td>
-                </tr>
-            <?php endforeach; ?>
-        <?php endif; ?>
-    </table>
+        <p><strong>Rating:</strong>
+            <?php echo htmlspecialchars($survey["rating"]); ?>
+        </p>
 
-    <a href="summary.php?reset=1"
-       onclick="return confirm('Are you sure you want to clear all responses?');">
-        Reset Responses
-    </a>
+        <p><strong>Comments:</strong>
+            <?php echo htmlspecialchars($survey["comments"]); ?>
+        </p>
+    </div>
+
+    <a href="register.php">Register Another User</a>
 </div>
 
 </body>
