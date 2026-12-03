@@ -6,45 +6,50 @@
  * Course: INS306402
  */
 
-$name = "";
-$age = "";
-$gender = "";
+session_start();
+
+if (!isset($_SESSION["user"])) {
+    header("Location: register.php");
+    exit;
+}
+
+$errors = [];
 $interests = [];
 $rating = "";
 $comments = "";
-$errors = [];
-$success = false;
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $name = trim($_POST["name"] ?? "");
-    $age = $_POST["age"] ?? "";
-    $gender = $_POST["gender"] ?? "";
     $interests = $_POST["interests"] ?? [];
     $rating = $_POST["rating"] ?? "";
     $comments = trim($_POST["comments"] ?? "");
 
-    if ($name == "") {
-        $errors[] = "Name is required.";
+    if (!is_array($interests)) {
+        $interests = [];
+        $errors[] = "Invalid interests selection.";
     }
 
-    if (!filter_var($age, FILTER_VALIDATE_INT) || $age < 1 || $age > 120) {
-        $errors[] = "Please enter a valid age.";
-    }
+    $allowedInterests = ["Technology", "Sports", "Music", "Travel"];
 
-    if (!in_array($gender, ["Male", "Female", "Other"])) {
-        $errors[] = "Please select a gender.";
-    }
-
-    if (empty($interests) || !is_array($interests)) {
-        $errors[] = "Please select at least one interest.";
+    foreach ($interests as $interest) {
+        if (!in_array($interest, $allowedInterests)) {
+            $errors[] = "Invalid interest selected.";
+            break;
+        }
     }
 
     if (!in_array($rating, ["Excellent", "Good", "Average", "Poor"])) {
-        $errors[] = "Please select a rating.";
+        $errors[] = "Please select a valid rating.";
     }
 
     if (empty($errors)) {
-        $success = true;
+        $_SESSION["survey"] = [
+            "interests" => $interests,
+            "rating" => $rating,
+            "comments" => $comments
+        ];
+
+        header("Location: summary.php");
+        exit;
     }
 }
 ?>
@@ -53,7 +58,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Survey</title>
     <style>
         body {
@@ -79,10 +83,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             margin-top: 15px;
         }
 
-        input[type="text"],
-        input[type="number"],
-        select,
-        textarea {
+        select, textarea {
             width: 100%;
             padding: 10px;
             margin-top: 5px;
@@ -107,12 +108,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             cursor: pointer;
         }
 
-        .success {
-            background: #d1fae5;
-            color: #065f46;
-            padding: 12px;
-        }
-
         .error {
             background: #fee2e2;
             color: #991b1b;
@@ -125,17 +120,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <div class="container">
     <h1>Student Survey</h1>
 
-    <?php if ($success): ?>
-        <div class="success">
-            <h3>Survey submitted successfully!</h3>
-            <p>Name: <?php echo htmlspecialchars($name); ?></p>
-            <p>Age: <?php echo htmlspecialchars($age); ?></p>
-            <p>Gender: <?php echo htmlspecialchars($gender); ?></p>
-            <p>Interests: <?php echo htmlspecialchars(implode(", ", $interests)); ?></p>
-            <p>Rating: <?php echo htmlspecialchars($rating); ?></p>
-            <p>Comments: <?php echo htmlspecialchars($comments); ?></p>
-        </div>
-    <?php endif; ?>
+    <p>Welcome, <?php echo htmlspecialchars($_SESSION["user"]["name"]); ?>!</p>
 
     <?php if (!empty($errors)): ?>
         <div class="error">
@@ -148,32 +133,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <?php endif; ?>
 
     <form method="post" action="">
-        <label>Name</label>
-        <input type="text" name="name"
-               value="<?php echo htmlspecialchars($name); ?>" required>
-
-        <label>Age</label>
-        <input type="number" name="age" min="1" max="120"
-               value="<?php echo htmlspecialchars($age); ?>" required>
-
-        <label>Gender</label>
-        <select name="gender" required>
-            <option value="">Select gender</option>
-            <?php foreach (["Male", "Female", "Other"] as $option): ?>
-                <option value="<?php echo $option; ?>"
-                    <?php if ($gender == $option) echo "selected"; ?>>
-                    <?php echo $option; ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-
         <label>Interests</label>
+
         <?php foreach (["Technology", "Sports", "Music", "Travel"] as $interest): ?>
             <div class="option">
-                <input type="checkbox" name="interests[]"
+                <input type="checkbox"
+                       name="interests[]"
                        value="<?php echo $interest; ?>"
                        id="<?php echo strtolower($interest); ?>"
                        <?php if (in_array($interest, $interests)) echo "checked"; ?>>
+
                 <label for="<?php echo strtolower($interest); ?>">
                     <?php echo $interest; ?>
                 </label>
@@ -183,6 +152,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <label>Overall Rating</label>
         <select name="rating" required>
             <option value="">Select rating</option>
+
             <?php foreach (["Excellent", "Good", "Average", "Poor"] as $option): ?>
                 <option value="<?php echo $option; ?>"
                     <?php if ($rating == $option) echo "selected"; ?>>
