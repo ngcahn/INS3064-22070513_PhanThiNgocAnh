@@ -116,3 +116,12 @@ function requireLogin(): void
         exit;
     }
 }
+function requireAdmin(): void
+{
+    requireLogin();
+
+    if ($_SESSION['role'] !== 'admin') {
+        http_response_code(403);
+        exit('403 - Access Denied. Admin only.');
+    }
+}
