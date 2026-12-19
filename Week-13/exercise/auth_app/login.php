@@ -1,4 +1,3 @@
-
 <?php
 
 require_once 'config.php';
@@ -9,9 +8,11 @@ $identity = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $identity = trim($_POST['identity'] ?? '');
     $password = $_POST['password'] ?? '';
+    $rememberMe = isset($_POST['remember_me']);
 
     $stmt = $pdo->prepare("
-        SELECT * FROM users
+        SELECT *
+        FROM users
         WHERE username = ? OR email = ?
         LIMIT 1
     ");
@@ -26,6 +27,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['username'] = $user['username'];
         $_SESSION['role'] = $user['role'];
 
+        if ($rememberMe) {
+            $token = bin2hex(random_bytes(32));
+            $tokenHash = hash('sha256', $token);
+
+            $stmt = $pdo->prepare("
+                INSERT INTO remember_tokens
+                    (user_id, token_hash, expires_at)
+                VALUES
+                    (?, ?, DATE_ADD(NOW(), INTERVAL 30 DAY))
+            ");
+
+            $stmt->execute([
+                $user['id'],
+                $tokenHash
+            ]);
+
+            setcookie('remember_me', $token, [
+                'expires' => time() + (30 * 24 * 60 * 60),
+                'path' => '/INS3064-22070513/Week-13/exercise/auth_app/',
+                'httponly' => true,
+                'samesite' => 'Lax'
+            ]);
+        }
+
         header('Location: dashboard.php');
         exit;
     }
@@ -35,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $pageTitle = 'Login';
 require 'includes/header.php';
+
 ?>
 
 <div class="auth-container">
@@ -72,7 +98,11 @@ require 'includes/header.php';
         >
 
         <label>
-            <input type="checkbox" name="remember_me" value="1">
+            <input
+                type="checkbox"
+                name="remember_me"
+                value="1"
+            >
             Remember Me
         </label>
 
