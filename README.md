@@ -30,4 +30,4 @@
 | 09 | [Homework 09](https://youtu.be/9M9mBvw5bc0) |
 | 10 | [Homework 10](https://youtu.be/poFxf-ClL6U) |
 | 11 | [Homework 11](https://youtu.be/3oaI-dVc1qQ) |
-| 12 | [Homework 12 - Product Management System](https://youtu.be/8fLI-DRkg_M)
+| 12 | [Homework 12](https://youtu.be/8fLI-DRkg_M) |
