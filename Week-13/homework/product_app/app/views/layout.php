@@ -22,8 +22,22 @@ unset($_SESSION['flash']);
         </a>
 
         <nav>
-            <a href="index.php?route=products">Products</a>
-            <a href="index.php?route=categories">Categories</a>
+            <?php if (isset($_SESSION['user_id'])): ?>
+                <a href="index.php?route=products">Products</a>
+                <a href="index.php?route=categories">Categories</a>
+                <a href="index.php?route=profile">My Profile</a>
+
+                <form
+                    method="POST"
+                    action="index.php?route=logout"
+                    class="logout-form"
+                >
+                    <button type="submit">Logout</button>
+                </form>
+            <?php else: ?>
+                <a href="index.php?route=login">Login</a>
+                <a href="index.php?route=register">Register</a>
+            <?php endif; ?>
         </nav>
     </div>
 </header>
@@ -31,8 +45,18 @@ unset($_SESSION['flash']);
 <main class="container">
 
     <?php if ($flash): ?>
-        <div class="flash success">
-            <?= htmlspecialchars($flash) ?>
+        <?php
+        $flashMessage = is_array($flash)
+            ? $flash['message']
+            : $flash;
+
+        $flashType = is_array($flash)
+            ? ($flash['type'] ?? 'success')
+            : 'success';
+        ?>
+
+        <div class="flash <?= htmlspecialchars($flashType) ?>">
+            <?= htmlspecialchars($flashMessage) ?>
         </div>
     <?php endif; ?>
 
