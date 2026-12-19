@@ -43,37 +43,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Stock must be zero or greater.';
     }
 
-    $checkCategory = $pdo->prepare(
+    $check = $pdo->prepare(
         "SELECT COUNT(*) FROM categories WHERE id = ?"
     );
-    $checkCategory->execute([$categoryId]);
+    $check->execute([$categoryId]);
 
-    if (!$checkCategory->fetchColumn()) {
+    if (!$check->fetchColumn()) {
         $errors[] = 'Please select a valid category.';
     }
 
     if (empty($errors)) {
+        try {
+            $newImage = uploadProductImage();
+            $image = $newImage ?? $product['image'];
 
-        $stmt = $pdo->prepare("
-            UPDATE products
-            SET name = ?, category_id = ?, price = ?,
-                stock = ?, description = ?
-            WHERE id = ?
-        ");
+            $stmt = $pdo->prepare("
+                UPDATE products
+                SET name = ?, category_id = ?, price = ?,
+                    stock = ?, description = ?, image = ?
+                WHERE id = ?
+            ");
 
-        $stmt->execute([
-            $name,
-            $categoryId,
-            $price,
-            $stock,
-            $description,
-            $id
-        ]);
+            $stmt->execute([
+                $name,
+                $categoryId,
+                $price,
+                $stock,
+                $description,
+                $image,
+                $id
+            ]);
 
-        setFlash('Product updated successfully.');
+            if (
+                $newImage &&
+                $product['image'] &&
+                file_exists(__DIR__ . '/uploads/' . $product['image'])
+            ) {
+                unlink(__DIR__ . '/uploads/' . $product['image']);
+            }
 
-        header('Location: index.php');
-        exit;
+            setFlash('Product updated successfully.');
+            header('Location: index.php');
+            exit;
+
+        } catch (Throwable $e) {
+            $errors[] = $e->getMessage();
+        }
     }
 
     $product = array_merge($product, [
@@ -101,12 +116,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <h1>Edit Product</h1>
 
     <?php foreach ($errors as $error): ?>
-        <div class="flash error">
-            <?= htmlspecialchars($error) ?>
-        </div>
+        <div class="flash error"><?= htmlspecialchars($error) ?></div>
     <?php endforeach; ?>
 
-    <form method="POST">
+    <?php if (!empty($product['image'])): ?>
+        <p>Current Image:</p>
+        <img class="thumbnail"
+             src="uploads/<?= htmlspecialchars($product['image']) ?>"
+             alt="Current product image">
+    <?php endif; ?>
+
+    <form method="POST" enctype="multipart/form-data">
 
         <label>Product Name</label>
         <input type="text" name="name"
@@ -132,6 +152,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <label>Description</label>
         <textarea name="description"><?= htmlspecialchars($product['description'] ?? '') ?></textarea>
+
+        <label>Replace Image (Optional)</label>
+        <input type="file" name="image"
+               accept=".jpg,.jpeg,.png,.gif,.webp">
 
         <button type="submit">Update Product</button>
 
