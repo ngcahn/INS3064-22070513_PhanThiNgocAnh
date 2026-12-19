@@ -1,3 +1,4 @@
+
 <?php
 
 require_once __DIR__ . '/../models/UserModel.php';
@@ -15,6 +16,7 @@ class AuthController
     public function register(): void
     {
         $errors = [];
+
         $old = [
             'username' => '',
             'email' => ''
@@ -47,11 +49,17 @@ class AuthController
                 $errors[] = 'Passwords do not match.';
             }
 
-            if ($this->model->findByUsername($username)) {
+            if (
+                preg_match('/^[a-zA-Z0-9_]{3,30}$/', $username)
+                && $this->model->findByUsername($username)
+            ) {
                 $errors[] = 'Username is already taken.';
             }
 
-            if ($this->model->findByEmail($email)) {
+            if (
+                filter_var($email, FILTER_VALIDATE_EMAIL)
+                && $this->model->findByEmail($email)
+            ) {
                 $errors[] = 'Email is already registered.';
             }
 
