@@ -1,0 +1,20 @@
+product_app/
+├── app/
+│   ├── controllers/
+│   ├── core/
+│   ├── models/
+│   └── views/
+│       ├── categories/
+│       ├── products/
+│       └── layout.php
+├── config/
+│   └── database.php
+├── public/
+│   ├── css/
+│   │   └── style.css
+│   ├── uploads/
+│   │   └── .gitkeep
+│   └── index.php
+├── sql/
+│   └── schema.sql
+└── README.md
