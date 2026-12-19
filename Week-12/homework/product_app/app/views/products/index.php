@@ -121,7 +121,14 @@
         </a>
     <?php endif; ?>
 
-    <span>Page <?= $page ?> of <?= $totalPages ?></span>
+    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+        <a
+            href="index.php?route=products&page=<?= $i ?>&search=<?= urlencode($search) ?>&category_id=<?= $categoryId ?>"
+            class="<?= $page === $i ? 'active' : '' ?>"
+        >
+            <?= $i ?>
+        </a>
+    <?php endfor; ?>
 
     <?php if ($page < $totalPages): ?>
         <a href="index.php?route=products&page=<?= $page + 1 ?>&search=<?= urlencode($search) ?>&category_id=<?= $categoryId ?>">
