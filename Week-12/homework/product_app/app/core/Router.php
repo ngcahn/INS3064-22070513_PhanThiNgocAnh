@@ -1,3 +1,4 @@
+
 <?php
 
 class Router
@@ -18,6 +19,12 @@ class Router
     {
         $method = $_SERVER['REQUEST_METHOD'];
         $path = $_GET['route'] ?? '/';
+
+        $path = '/' . trim($path, '/');
+
+        if ($path === '/') {
+            $path = '/';
+        }
 
         if (isset($this->routes[$method][$path])) {
             call_user_func($this->routes[$method][$path]);
