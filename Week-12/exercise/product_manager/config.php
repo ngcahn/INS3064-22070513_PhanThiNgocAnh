@@ -102,3 +102,69 @@ function displayFlash(): void
         unset($_SESSION['flash']);
     }
 }
+function uploadProductImage(): ?string
+{
+    if (
+        !isset($_FILES['image']) ||
+        $_FILES['image']['error'] === UPLOAD_ERR_NO_FILE
+    ) {
+        return null;
+    }
+
+    if ($_FILES['image']['error'] !== UPLOAD_ERR_OK) {
+        throw new RuntimeException('Image upload failed.');
+    }
+
+    if ($_FILES['image']['size'] > 2 * 1024 * 1024) {
+        throw new RuntimeException('Image must not exceed 2 MB.');
+    }
+
+    $allowed = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/gif' => 'gif',
+        'image/webp' => 'webp'
+    ];
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($_FILES['image']['tmp_name']);
+
+    if (!isset($allowed[$mime])) {
+        throw new RuntimeException('Only JPEG, PNG, GIF and WebP images are allowed.');
+    }
+
+    $extension = strtolower(
+        pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION)
+    );
+
+    $extensionMap = [
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'gif' => 'image/gif',
+        'webp' => 'image/webp'
+    ];
+
+    if (
+        !isset($extensionMap[$extension]) ||
+        $extensionMap[$extension] !== $mime
+    ) {
+        throw new RuntimeException('Image extension does not match its file type.');
+    }
+
+    $filename = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
+    $directory = __DIR__ . '/uploads/';
+
+    if (!is_dir($directory)) {
+        mkdir($directory, 0755, true);
+    }
+
+    if (!move_uploaded_file(
+        $_FILES['image']['tmp_name'],
+        $directory . $filename
+    )) {
+        throw new RuntimeException('Could not save uploaded image.');
+    }
+
+    return $filename;
+}
