@@ -1,3 +1,4 @@
+
 <?php
 
 require_once __DIR__ . '/../models/UserModel.php';
@@ -15,22 +16,22 @@ class UserController
     public function profile(): void
     {
         $user = Auth::user();
+        $errors = [];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $email = trim($_POST['email'] ?? '');
-            $errors = [];
 
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $errors[] = 'Please enter a valid email address.';
-            }
+            } else {
+                $existingUser = $this->model->findByEmail($email);
 
-            $existingUser = $this->model->findByEmail($email);
-
-            if (
-                $existingUser &&
-                (int) $existingUser['id'] !== (int) $user['id']
-            ) {
-                $errors[] = 'This email is already in use.';
+                if (
+                    $existingUser &&
+                    (int) $existingUser['id'] !== (int) $user['id']
+                ) {
+                    $errors[] = 'This email is already in use.';
+                }
             }
 
             if (empty($errors)) {
@@ -38,6 +39,8 @@ class UserController
                     (int) $user['id'],
                     $email
                 );
+
+                $_SESSION['email'] = $email;
 
                 $_SESSION['flash'] = [
                     'type' => 'success',
@@ -47,8 +50,8 @@ class UserController
                 header('Location: index.php?route=profile');
                 exit;
             }
-        } else {
-            $errors = [];
+
+            $user['email'] = $email;
         }
 
         $pageTitle = 'My Profile';
@@ -77,6 +80,10 @@ class UserController
 
             if ($newPassword !== $confirmPassword) {
                 $errors[] = 'New passwords do not match.';
+            }
+
+            if ($currentPassword === $newPassword) {
+                $errors[] = 'New password must be different from the current password.';
             }
 
             if (empty($errors)) {
