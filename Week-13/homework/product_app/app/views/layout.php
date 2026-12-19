@@ -26,7 +26,7 @@ unset($_SESSION['flash']);
                 <a href="index.php?route=products">Products</a>
                 <a href="index.php?route=categories">Categories</a>
                 <a href="index.php?route=profile">My Profile</a>
-                <a href="index.php?route=change-password">Change Password</a>
+                <a href="index.php?route=password">Change Password</a>
                 <form
                     method="POST"
                     action="index.php?route=logout"
