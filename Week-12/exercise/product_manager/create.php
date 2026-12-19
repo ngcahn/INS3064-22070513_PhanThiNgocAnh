@@ -34,35 +34,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Stock must be zero or greater.';
     }
 
-    $checkCategory = $pdo->prepare(
+    $check = $pdo->prepare(
         "SELECT COUNT(*) FROM categories WHERE id = ?"
     );
-    $checkCategory->execute([$categoryId]);
+    $check->execute([$categoryId]);
 
-    if (!$checkCategory->fetchColumn()) {
+    if (!$check->fetchColumn()) {
         $errors[] = 'Please select a valid category.';
     }
 
+    $image = null;
+
     if (empty($errors)) {
+        try {
+            $image = uploadProductImage();
 
-        $stmt = $pdo->prepare("
-            INSERT INTO products
-            (name, category_id, price, stock, description)
-            VALUES (?, ?, ?, ?, ?)
-        ");
+            $stmt = $pdo->prepare("
+                INSERT INTO products
+                (name, category_id, price, stock, description, image)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ");
 
-        $stmt->execute([
-            $name,
-            $categoryId,
-            $price,
-            $stock,
-            $description
-        ]);
+            $stmt->execute([
+                $name,
+                $categoryId,
+                $price,
+                $stock,
+                $description,
+                $image
+            ]);
 
-        setFlash('Product created successfully.');
+            setFlash('Product created successfully.');
+            header('Location: index.php');
+            exit;
 
-        header('Location: index.php');
-        exit;
+        } catch (Throwable $e) {
+            if ($image && file_exists(__DIR__ . '/uploads/' . $image)) {
+                unlink(__DIR__ . '/uploads/' . $image);
+            }
+
+            $errors[] = $e->getMessage();
+        }
     }
 }
 
@@ -82,12 +94,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <h1>Add New Product</h1>
 
     <?php foreach ($errors as $error): ?>
-        <div class="flash error">
-            <?= htmlspecialchars($error) ?>
-        </div>
+        <div class="flash error"><?= htmlspecialchars($error) ?></div>
     <?php endforeach; ?>
 
-    <form method="POST">
+    <form method="POST" enctype="multipart/form-data">
 
         <label>Product Name</label>
         <input type="text" name="name"
@@ -96,7 +106,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <label>Category</label>
         <select name="category_id">
             <option value="">Select Category</option>
-
             <?php foreach ($categories as $category): ?>
                 <option value="<?= $category['id'] ?>"
                     <?= $categoryId == $category['id'] ? 'selected' : '' ?>>
@@ -115,6 +124,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <label>Description</label>
         <textarea name="description"><?= htmlspecialchars($description) ?></textarea>
+
+        <label>Product Image (Maximum 2 MB)</label>
+        <input type="file" name="image"
+               accept=".jpg,.jpeg,.png,.gif,.webp">
 
         <button type="submit">Save Product</button>
 
