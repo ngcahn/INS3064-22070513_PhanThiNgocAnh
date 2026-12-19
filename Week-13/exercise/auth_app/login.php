@@ -1,3 +1,4 @@
+
 <?php
 
 require_once 'config.php';
@@ -11,8 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $rememberMe = isset($_POST['remember_me']);
 
     $stmt = $pdo->prepare("
-        SELECT *
-        FROM users
+        SELECT * FROM users
         WHERE username = ? OR email = ?
         LIMIT 1
     ");
@@ -33,21 +33,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $stmt = $pdo->prepare("
                 INSERT INTO remember_tokens
-                    (user_id, token_hash, expires_at)
-                VALUES
-                    (?, ?, DATE_ADD(NOW(), INTERVAL 30 DAY))
+                (user_id, token_hash, expires_at)
+                VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 DAY))
             ");
 
-            $stmt->execute([
-                $user['id'],
-                $tokenHash
-            ]);
+            $stmt->execute([$user['id'], $tokenHash]);
 
             setcookie('remember_me', $token, [
                 'expires' => time() + (30 * 24 * 60 * 60),
-                'path' => '/INS3064-22070513/Week-13/exercise/auth_app/',
+                'path' => '/',
+                'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
                 'httponly' => true,
                 'samesite' => 'Lax'
+            ]);
+        } else {
+            $stmt = $pdo->prepare("
+                DELETE FROM remember_tokens WHERE user_id = ?
+            ");
+
+            $stmt->execute([$user['id']]);
+
+            setcookie('remember_me', '', [
+                'expires' => time() - 3600,
+                'path' => '/'
             ]);
         }
 
@@ -91,18 +99,10 @@ require 'includes/header.php';
         >
 
         <label>Password</label>
-        <input
-            type="password"
-            name="password"
-            required
-        >
+        <input type="password" name="password" required>
 
         <label>
-            <input
-                type="checkbox"
-                name="remember_me"
-                value="1"
-            >
+            <input type="checkbox" name="remember_me" value="1">
             Remember Me
         </label>
 
