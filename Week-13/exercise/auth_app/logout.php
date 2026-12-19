@@ -1,25 +1,21 @@
+
 <?php
 
 require_once 'config.php';
 
-// Remove the remember token from the database
-if (isset($_COOKIE['remember_me'])) {
-    $tokenHash = hash('sha256', $_COOKIE['remember_me']);
-
+if (isset($_SESSION['user_id'])) {
     $stmt = $pdo->prepare("
         DELETE FROM remember_tokens
-        WHERE token_hash = ?
+        WHERE user_id = ?
     ");
 
-    $stmt->execute([$tokenHash]);
+    $stmt->execute([$_SESSION['user_id']]);
 }
 
 // Clear Remember Me cookie
 setcookie('remember_me', '', [
     'expires' => time() - 3600,
-    'path' => '/INS3064-22070513/Week-13/exercise/auth_app/',
-    'httponly' => true,
-    'samesite' => 'Lax'
+    'path' => '/'
 ]);
 
 // Clear session
