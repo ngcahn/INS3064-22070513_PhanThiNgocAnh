@@ -6,7 +6,9 @@ require_once 'config.php';
 requireLogin();
 
 $pageTitle = 'Dashboard';
+
 require 'includes/header.php';
+
 ?>
 
 <div class="dashboard">
@@ -18,6 +20,10 @@ require 'includes/header.php';
         Your role:
         <strong><?= htmlspecialchars($_SESSION['role']) ?></strong>
     </p>
+
+    <?php if ($_SESSION['role'] === 'admin'): ?>
+        <a href="admin.php" class="button">Admin Panel</a>
+    <?php endif; ?>
 
     <a href="logout.php" class="button">Logout</a>
 </div>
