@@ -1,3 +1,4 @@
+
 <?php
 
 session_start();
@@ -72,43 +73,40 @@ try {
         ]);
     }
 
+    // Automatic login using Remember Me cookie
+    if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
+        $tokenHash = hash('sha256', $_COOKIE['remember_me']);
+
+        $stmt = $pdo->prepare("
+            SELECT users.id, users.username, users.role
+            FROM remember_tokens
+            INNER JOIN users ON remember_tokens.user_id = users.id
+            WHERE remember_tokens.token_hash = ?
+            AND remember_tokens.expires_at > NOW()
+            LIMIT 1
+        ");
+
+        $stmt->execute([$tokenHash]);
+        $user = $stmt->fetch();
+
+        if ($user) {
+            session_regenerate_id(true);
+
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['username'] = $user['username'];
+            $_SESSION['role'] = $user['role'];
+        } else {
+            setcookie('remember_me', '', [
+                'expires' => time() - 3600,
+                'path' => '/'
+            ]);
+
+            unset($_COOKIE['remember_me']);
+        }
+    }
+
 } catch (PDOException $e) {
     die('Database connection failed: ' . htmlspecialchars($e->getMessage()));
-}
-
-// Automatically log in using Remember Me cookie
-if (!isset($_SESSION['user_id']) && isset($_COOKIE['remember_me'])) {
-    $token = $_COOKIE['remember_me'];
-    $tokenHash = hash('sha256', $token);
-
-    $stmt = $pdo->prepare("
-        SELECT users.*
-        FROM remember_tokens
-        JOIN users ON remember_tokens.user_id = users.id
-        WHERE remember_tokens.token_hash = ?
-        AND remember_tokens.expires_at > NOW()
-        LIMIT 1
-    ");
-
-    $stmt->execute([$tokenHash]);
-    $user = $stmt->fetch();
-
-    if ($user) {
-        session_regenerate_id(true);
-
-        $_SESSION['user_id'] = $user['id'];
-        $_SESSION['username'] = $user['username'];
-        $_SESSION['role'] = $user['role'];
-    } else {
-        setcookie('remember_me', '', [
-            'expires' => time() - 3600,
-            'path' => '/INS3064-22070513/Week-13/exercise/auth_app/',
-            'httponly' => true,
-            'samesite' => 'Lax'
-        ]);
-
-        unset($_COOKIE['remember_me']);
-    }
 }
 
 function requireLogin(): void
